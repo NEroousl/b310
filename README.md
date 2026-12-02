@@ -1,3 +1,5 @@
+<img width="838" height="596" alt="01" src="https://github.com/user-attachments/assets/d752957c-79d1-4717-8fe4-a9c953153135" />
+
 # Huawei B310s-925 Control Tool
 
 A lightweight terminal dashboard and CLI utility for managing **Huawei B310s-925** (and compatible Huawei LTE) routers without opening the web portal.
@@ -13,6 +15,9 @@ A lightweight terminal dashboard and CLI utility for managing **Huawei B310s-925
   - Passcode can be changed only after verifying the current passcode.
   - Common **Refresh Rate** (default: `1s`) applies across all live auto-refreshing screens.
   - Optional **Wipe credentials on exit** toggle to overwrite and reset saved credentials when exiting.
+ 
+<img width="800" height="543" alt="02" src="https://github.com/user-attachments/assets/c8bd206b-e269-414c-8f5f-2aaf120761ee" />
+
 
 ## Installation
 
