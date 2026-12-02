@@ -62,3 +62,8 @@ Override credentials for a single command with `--ip`, `--user`, and `--password
 - `b310_config.enc` is listed in `.gitignore` so your encrypted credentials are never pushed to GitHub.
 - On Windows, DPAPI ensures `b310_config.enc` cannot be decrypted on another machine or under a different Windows user account.
 - Enable **`Wipe creds on exit`** inside **Settings (`[S]`)** if you are running the tool on a shared computer.
+
+## Developer
+
+- **Name**: Malinda AKA Neroousl
+- **LinkedIn**: [malinda-vitharana-b91255224](https://www.linkedin.com/in/malinda-vitharana-b91255224/)

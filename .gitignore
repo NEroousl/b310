@@ -5,10 +5,14 @@ b310_config.enc
 # Signal CSV logs
 *.csv
 
-# Python
+# Python / PyInstaller build artifacts
 __pycache__/
 *.py[cod]
 *$py.class
+build/
+dist/
+*.spec
+*.exe
 .venv/
 venv/
 .env

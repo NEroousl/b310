@@ -36,6 +36,7 @@ import re
 import subprocess
 import sys
 import time
+import webbrowser
 from datetime import datetime
 from getpass import getpass
 
@@ -104,7 +105,8 @@ def safe(fn, default=None):
 
 # ---------- encrypted config & security ----------
 
-CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "b310_config.enc")
+APP_DIR = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
+CONFIG_FILE = os.path.join(APP_DIR, "b310_config.enc")
 DEFAULT_PASSCODE = "8080"
 _CONFIG_CACHE = None
 
@@ -729,7 +731,7 @@ def settings_screen(client_ref=None):
         print()
         rate_val = float(cfg.get("refresh_rate", 1.0))
         thresh = cfg.get("signal_alert_rsrp", -100)
-        print(f"  [4] Refresh rate         : {rate_val:g}s (all live screens)")
+        print(f"  [4] Auto-refresh rate    : {rate_val:g}s (all live screens)")
         print(f"  [5] Auto-refresh default : {'ON' if cfg.get('auto_refresh', True) else 'OFF'}")
         print(f"  [6] Wipe creds on exit   : {'ON' if cfg.get('wipe_on_exit', False) else 'OFF'}")
         print(f"  [7] RSRP alert threshold : {f'{thresh} dBm' if thresh else 'OFF'}")
@@ -771,17 +773,21 @@ def settings_screen(client_ref=None):
             else:
                 status = "B310_PASS unchanged."
         elif k == "4":
-            raw = input(f"\n  Enter refresh rate in seconds (min 0.5, current {rate_val:g}s): ").strip()
-            try:
-                v = float(raw)
-                if v < 0.5:
-                    status = "[!] Minimum refresh rate is 0.5s."
+            raw = input(f"\n  Enter auto-refresh rate in seconds (e.g. 1, 2, 5; current {rate_val:g}s): ").strip()
+            if not raw:
+                status = "Auto-refresh rate unchanged."
+            else:
+                m = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*(?:s|sec|secs|seconds?)?\s*", raw, re.IGNORECASE)
+                if not m:
+                    status = "[!] Invalid number. Example: 2 or 2.5"
                 else:
-                    cfg["refresh_rate"] = v
-                    save_config(cfg)
-                    status = f"Refresh rate set to {v:g}s."
-            except ValueError:
-                status = "[!] Invalid number."
+                    v = float(m.group(1))
+                    if v < 0.5:
+                        status = "[!] Minimum refresh rate is 0.5s."
+                    else:
+                        cfg["refresh_rate"] = v
+                        save_config(cfg)
+                        status = f"Auto-refresh rate updated to {v:g}s."
         elif k == "5":
             cfg["auto_refresh"] = not cfg.get("auto_refresh", True)
             save_config(cfg)
@@ -962,16 +968,36 @@ def advanced_menu(client):
             _adv_latency(client)
 
 
+DEV_NAME = "Malinda AKA Neroousl"
+DEV_LINKEDIN = "https://www.linkedin.com/in/malinda-vitharana-b91255224/"
+
+
+def about_screen():
+    while True:
+        header("About Developer")
+        print(f"  Developer : {DEV_NAME}")
+        print(f"  LinkedIn  : {DEV_LINKEDIN}")
+        print("  Project   : Huawei B310s-925 Control Tool")
+        print("\n" + "-" * 58)
+        print("  [O] Open LinkedIn in browser    [B] Back")
+        k = wait_key()
+        if k in BACK_KEYS:
+            return
+        if k == "o":
+            webbrowser.open(DEV_LINKEDIN)
+
+
 def menu(client_ref):
     os.system("")  # enables colors in Windows CMD
     while True:
         client = client_ref[0]
+        rate_val = max(0.5, float(get_config().get("refresh_rate", 1.0)))
         items = [
-            ("1", "Dashboard (live)", lambda: screen("Dashboard", draw_dashboard, client, live=True)),
-            ("2", "Signal strength", lambda: screen("Signal", lambda c: cmd_signal(c, None), client, live=True)),
-            ("3", "Signal monitor (live)", lambda: screen("Signal monitor", make_monitor(), client, live=True)),
+            ("1", f"Dashboard (live, {rate_val:g}s)", lambda: screen("Dashboard", draw_dashboard, client, live=True)),
+            ("2", f"Signal strength (live, {rate_val:g}s)", lambda: screen("Signal", lambda c: cmd_signal(c, None), client, live=True)),
+            ("3", f"Signal monitor (live, {rate_val:g}s)", lambda: screen("Signal monitor", make_monitor(), client, live=True)),
             ("4", "Device & network info", lambda: screen("Info", lambda c: cmd_info(c, None), client)),
-            ("5", "Data usage / speed", lambda: screen("Traffic", lambda c: cmd_traffic(c, None), client, live=True)),
+            ("5", f"Data usage / speed (live, {rate_val:g}s)", lambda: screen("Traffic", lambda c: cmd_traffic(c, None), client, live=True)),
             ("6", "Connected devices", lambda: screen("Devices", lambda c: cmd_devices(c, None), client)),
             ("7", "Mobile data ON / OFF", lambda: data_screen(client)),
             ("8", "SMS inbox", lambda: screen("SMS", lambda c: cmd_sms(c, None), client)),
@@ -979,7 +1005,8 @@ def menu(client_ref):
                 "Reconnect", "Toggle mobile data now? (internet drops for a few sec)",
                 lambda: do_reconnect(client))),
             ("a", "Advanced tools", lambda: advanced_menu(client)),
-            ("s", "Settings", lambda: settings_screen(client_ref)),
+            ("s", f"Settings (refresh: {rate_val:g}s)", lambda: settings_screen(client_ref)),
+            ("d", "About developer", about_screen),
             ("r", "Reboot router", lambda: "exit" if confirm_action(
                 "Reboot", "Restart the router now? WiFi will drop for 1-2 minutes.",
                 lambda: do_reboot(client)) else None),
@@ -988,7 +1015,9 @@ def menu(client_ref):
         header("Main menu")
         for key, label, _ in items:
             print(f"    [{key.upper()}]  {label}")
-        print("\n  Press a key to select...")
+        print("\n" + "-" * 58)
+        print(f"  Dev: {DEV_NAME}  |  [D] Contact / LinkedIn")
+        print("  Press a key to select...")
         k = wait_key()
         if k == "q":
             clear()
