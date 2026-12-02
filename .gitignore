@@ -1,0 +1,14 @@
+# Encrypted credentials & local config (never commit!)
+b310_config.enc
+*.enc
+
+# Signal CSV logs
+*.csv
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
